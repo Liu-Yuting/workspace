@@ -1,0 +1,15 @@
+# 镜像构建时排除 —— 对应 P0-E10「.env 不入库不入镜像」
+.env
+.env.*
+!.env.example
+secrets/
+
+.venv/
+.git/
+.idea/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
