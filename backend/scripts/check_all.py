@@ -7,7 +7,7 @@
 
 """本地 / CI 共用的统一质量门禁入口（TAD V26.1106.7 §4）。
 
-串起：ruff → mypy → import-linter → OpenAPI 契约 → 前端 lint / typecheck。
+串起：ruff → mypy → import-linter → OpenAPI 契约 → pytest → 前端 lint / typecheck。
 平台无关：所有 Python 工具用当前解释器（sys.executable）的 -m 入口或同环境
 可执行文件调用；前端用 pnpm。本地直接 `python scripts/check_all.py` 即可。
 
@@ -126,7 +126,7 @@ def find_pnpm() -> str | None:
 
 
 def check_backend(verbose: bool) -> tuple[list[tuple[bool, str]], int]:
-    """后端四道门禁。"""
+    """后端五道门禁：ruff / mypy / import-linter / OpenAPI / pytest。"""
     results: list[tuple[bool, str]] = []
     py = sys.executable
     results.append(run("ruff", [py, "-m", "ruff", "check", "."], BACKEND, verbose=verbose))
@@ -150,6 +150,12 @@ def check_backend(verbose: bool) -> tuple[list[tuple[bool, str]], int]:
     else:
         openapi_label = "OpenAPI 契约 (C1/C5/C7, C3 跳过:无快照)"
     results.append(run(openapi_label, openapi_cmd, BACKEND, verbose=verbose))
+
+    # pytest：testpaths 已在 pyproject.toml 配好，空测试集时 pytest 返回 5（非 0），
+    # 属于"有测试才算过"的预期语义——P0-E13 起 tests/ 下有自检用例。
+    results.append(
+        run("pytest", [py, "-m", "pytest"], BACKEND, verbose=verbose)
+    )
     return results, len(results)
 
 

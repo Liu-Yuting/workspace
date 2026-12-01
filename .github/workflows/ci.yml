@@ -3,7 +3,7 @@
 #
 # 本地与 CI 调用同一个入口 backend/scripts/check_all.py，保证"本地过了 CI 就过"。
 # 完整门禁（单元测试 / 集成测试 / 安全测试 / 镜像构建）随 M0 实现逐步接入，
-# 当前先落地静态门禁：ruff / mypy / import-linter / OpenAPI / eslint / vue-tsc。
+# 当前先落地门禁：ruff / mypy / import-linter / OpenAPI / pytest / eslint / vue-tsc。
 
 name: Quality Gate
 
