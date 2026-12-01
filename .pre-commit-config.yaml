@@ -1,6 +1,6 @@
-# 本地 / CI 共用的提交前质量门禁（P0-E12）
+# 本地 / CI 共用的提交前质量门禁（P0-E12 / P0-E15）
 #
-# 只挂一个 hook，调用统一入口 backend/scripts/check_all.py。
+# 两个 hook：先扫暂存区密钥（宽版，快速失败），再跑统一质量门禁。
 # 用 `uv run` 启动：uv 是项目既定工具（跨平台），自动解析到 backend/.venv，
 # 换设备后只要 uv sync 过就能跑，本文件无需按平台修改。
 # 平台差异（Windows Scripts / Linux bin、pnpm 探测）都在入口脚本里处理。
@@ -14,8 +14,15 @@ minimum_pre_commit_version: "3.8.0"
 repos:
   - repo: local
     hooks:
+      - id: secret-scan
+        name: "密钥扫描: 暂存区 key/token/secret 正则（宽版）"
+        entry: uv run python backend/scripts/check_secrets.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
       - id: quality-gate
-        name: "质量门禁: ruff / mypy / import-linter / OpenAPI / eslint / vue-tsc"
+        name: "质量门禁: ruff / mypy / import-linter / OpenAPI / pytest / eslint / vue-tsc"
         entry: uv run python backend/scripts/check_all.py
         language: system
         pass_filenames: false
