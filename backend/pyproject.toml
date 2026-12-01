@@ -79,8 +79,14 @@ warn_unused_configs = true
 disallow_untyped_defs = true
 ignore_missing_imports = true
 
+# import-linter 主配置（P0-E12 补全）
+# root_package 必填，缺失会报 KeyError: 'root_package'；
+# include_external_packages=true 才能让 forbidden_modules 里的 fastapi/sqlalchemy 等外部包生效。
+[tool.importlinter]
+root_package = "app"
+include_external_packages = true
+
 # TAD V26.1106.1 §2.2 定版契约（P0-E12 验收：领域层不得 import SQLAlchemy）
-# 注意：需 P0-E11 建好 app/ 包骨架后 lint-imports 才能通过。
 [[tool.importlinter.contracts]]
 name = "分层依赖：domain 不依赖基础设施"
 type = "forbidden"

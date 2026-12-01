@@ -1,0 +1,1806 @@
+openapi: 3.1.0
+
+info:
+  title: PDW API
+  version: 26.1106.0
+  summary: 个人 AI 开发工作台 HTTP 契约基线
+  description: |
+    APID V26.1106.0 全局契约 / V26.1106.1 核心资源 / V26.1106.2 模块签名。
+    paths 中只登记 FROZEN 的 M0-M2 接口；M3-M6 与白名单延后端点登记在
+    x-pdw-signature-catalog，字段级契约尚未定稿，不得据此生成前端类型。
+    x-pdw-scope 为强制扩展，CI 按 APID V26.1106.0 §4.2 校验。
+  x-pdw-doc: APID V26.1106.0-V26.1106.2
+  x-pdw-contract-status: frozen
+  x-pdw-api-version-note: '/api/v1 中的 v1 是 HTTP 兼容版本，与文档编号 V26.1106.x 无关'
+
+servers:
+  - url: /api/v1
+    description: 单实例本地部署
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Platform
+    description: 健康检查、系统配置、Outbox 观测（M0）
+  - name: Personal
+    description: 个人资料、设置、Rules（M0-M1）
+  - name: Workspace
+    description: Workspace 定义（M1，Scope 为 personal）
+  - name: Project
+    description: Project 与 Repository（M1-M2）
+  - name: Task
+    description: Task、依赖、状态迁移（M1）
+  - name: TaskRun
+    description: 执行记录与事件流水（M2）
+  - name: Events
+    description: SSE 与轮询兜底（M1）
+  - name: Files
+    description: 文件元数据与下载（M1）
+  - name: Aggregate
+    description: Personal 聚合白名单（M1 最小集）
+
+# M3-M6 签名级接口与白名单延后端点：只锁路径 / 方法 / Scope，不生成 DTO。
+# 升为 FROZEN 时迁入 paths，并删除对应条目（APID V26.1106.2 §4.2）。
+x-pdw-signature-catalog:
+  - {id: A-82, path: '/me/learning-plans', methods: [get], scope: aggregate, milestone: M6}
+  - {id: A-83, path: '/me/learning-records', methods: [get], scope: aggregate, milestone: M6}
+  - {id: A-84, path: '/journal/entries', methods: [get], scope: aggregate, milestone: M6}
+  - {id: B-101, path: '/agents', methods: [get, post], scope: mixed, milestone: M3}
+  - {id: B-102, path: '/agents/{id}', methods: [get, patch], scope: mixed, milestone: M3}
+  - {id: B-103, path: '/agents/{id}/versions', methods: [get, post], scope: mixed, milestone: M3}
+  - {id: B-104, path: '/workflows', methods: [get, post], scope: mixed, milestone: M3}
+  - {id: B-105, path: '/workflows/{id}', methods: [get, patch], scope: mixed, milestone: M3}
+  - {id: B-106, path: '/model-configs', methods: [get, post], scope: mixed, milestone: M3}
+  - {id: B-107, path: '/ai/executions', methods: [post], scope: workspace, milestone: M3}
+  - {id: B-108, path: '/ai/executions/{id}', methods: [get], scope: workspace, milestone: M3}
+  - {id: B-109, path: '/agent-runs/{id}', methods: [get], scope: workspace, milestone: M3}
+  - {id: B-110, path: '/agent-runs/{id}/cancel', methods: [post], scope: workspace, milestone: M3}
+  - {id: B-201, path: '/approvals', methods: [get], scope: workspace, milestone: M3}
+  - {id: B-202, path: '/approvals/{id}', methods: [get], scope: workspace, milestone: M3}
+  - {id: B-203, path: '/approvals/{id}/decide', methods: [post], scope: workspace, milestone: M3}
+  - {id: B-301, path: '/knowledge/bases', methods: [get, post], scope: mixed, milestone: M5}
+  - {id: B-302, path: '/knowledge/bases/{id}', methods: [get, patch], scope: mixed, milestone: M5}
+  - {id: B-303, path: '/knowledge/documents', methods: [get, post], scope: mixed, milestone: M5}
+  - {id: B-304, path: '/knowledge/documents/{id}', methods: [get], scope: mixed, milestone: M5}
+  - {id: B-305, path: '/knowledge/documents/{id}/chunks', methods: [get], scope: mixed, milestone: M5}
+  - {id: B-306, path: '/knowledge/search', methods: [post], scope: workspace, milestone: M5}
+  - {id: B-307, path: '/knowledge/context-packages', methods: [post], scope: workspace, milestone: M5}
+  - {id: B-308, path: '/knowledge/indexes/rebuild', methods: [post], scope: workspace, milestone: M5}
+  - {id: B-401, path: '/integrations', methods: [get, post], scope: mixed, milestone: M4}
+  - {id: B-402, path: '/integrations/{id}', methods: [get], scope: mixed, milestone: M4}
+  - {id: B-403, path: '/integrations/bridges', methods: [get], scope: personal, milestone: M4}
+  - {id: B-404, path: '/integrations/bridges/pair', methods: [post], scope: personal, milestone: M4}
+  - {id: B-405, path: '/integrations/bridges/pairing/complete', methods: [post], scope: bridge, milestone: M4}
+  - {id: B-406, path: '/integrations/bridges/{id}/revoke', methods: [post], scope: personal, milestone: M4}
+  - {id: B-407, path: '/integrations/bridges/{id}/grants', methods: [get, post], scope: personal, milestone: M4}
+  - {id: B-408, path: '/repository-checkouts', methods: [get], scope: workspace, milestone: M4}
+  - {id: B-409, path: '/mcp/servers', methods: [get, post], scope: mixed, milestone: M4}
+  - {id: B-410, path: '/mcp/tools', methods: [get], scope: mixed, milestone: M4}
+  - {id: B-501, path: '/journal/entries', methods: [get, post], scope: workspace, milestone: M6}
+  - {id: B-502, path: '/journal/entries/{id}', methods: [get, patch], scope: workspace, milestone: M6}
+  - {id: B-503, path: '/journal/tags', methods: [get, post], scope: mixed, milestone: M6}
+  - {id: B-504, path: '/journal/summaries', methods: [get], scope: workspace, milestone: M6}
+  - {id: B-505, path: '/journal/summaries/{id}/publish', methods: [post], scope: workspace, milestone: M6}
+  - {id: B-506, path: '/me/learning-plans', methods: [get, post], scope: personal, milestone: M6}
+  - {id: B-507, path: '/me/learning-records', methods: [get, post], scope: personal, milestone: M6}
+  - {id: B-601, path: '/devops/overview', methods: [get], scope: workspace, milestone: M6}
+  - {id: B-602, path: '/devops/git/status', methods: [get], scope: workspace, milestone: M6}
+  - {id: B-603, path: '/platform/backups', methods: [get], scope: platform, milestone: M6}
+  - {id: B-604, path: '/platform/backups', methods: [post], scope: platform, milestone: M6}
+  - {id: B-605, path: '/platform/backups/{id}/restore', methods: [post], scope: platform, milestone: M6}
+  - {id: B-606, path: '/credentials', methods: [get], scope: mixed, milestone: M6}
+  - {id: B-607, path: '/credentials', methods: [post], scope: mixed, milestone: M6}
+  - {id: B-608, path: '/audit-logs', methods: [get], scope: platform, milestone: M6}
+  - {id: B-609, path: '/credential-access-logs', methods: [get], scope: platform, milestone: M6}
+
+paths:
+
+  /health/live:
+    get:
+      operationId: a01_get_health_live
+      tags: [Platform]
+      summary: 存活探针（免认证）
+      security: []
+      x-pdw-id: A-01
+      x-pdw-scope: platform
+      x-pdw-milestone: M0
+      responses:
+        '200':
+          description: 进程存活
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HealthLive'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
+  /health/ready:
+    get:
+      operationId: a02_get_health_ready
+      tags: [Platform]
+      summary: 就绪探针（免认证）
+      security: []
+      x-pdw-id: A-02
+      x-pdw-scope: platform
+      x-pdw-milestone: M0
+      responses:
+        '200':
+          description: 依赖就绪
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HealthReady'}
+        '503': {$ref: '#/components/responses/NotReady'}
+
+  /health/components:
+    get:
+      operationId: a03_get_health_components
+      tags: [Platform]
+      summary: 组件健康明细
+      x-pdw-id: A-03
+      x-pdw-scope: platform
+      x-pdw-milestone: M0
+      responses:
+        '200':
+          description: 组件状态列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ComponentHealthList'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /system/configs:
+    get:
+      operationId: a04_list_system_configs
+      tags: [Platform]
+      summary: 系统配置（加密值掩码）
+      x-pdw-id: A-04
+      x-pdw-scope: platform
+      x-pdw-milestone: M0
+      parameters:
+        - {name: config_group, in: query, schema: {$ref: '#/components/schemas/ConfigGroup'}}
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: 配置列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemConfigList'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /platform/outbox:
+    get:
+      operationId: a05_get_outbox_status
+      tags: [Platform]
+      summary: Outbox 观测（只读）
+      x-pdw-id: A-05
+      x-pdw-scope: platform
+      x-pdw-milestone: M0
+      responses:
+        '200':
+          description: Outbox 聚合状态
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OutboxStatus'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+
+  /me/profile:
+    get:
+      operationId: a10_get_profile
+      tags: [Personal]
+      summary: 个人资料
+      x-pdw-id: A-10
+      x-pdw-scope: personal
+      x-pdw-milestone: M0
+      responses:
+        '200':
+          description: 资料详情
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProfileResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    patch:
+      operationId: a11_update_profile
+      tags: [Personal]
+      summary: 局部更新个人资料
+      x-pdw-id: A-11
+      x-pdw-scope: personal
+      x-pdw-milestone: M0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProfileUpdate'}
+      responses:
+        '200':
+          description: 更新后的资料
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProfileResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /me/settings:
+    get:
+      operationId: a12_get_settings
+      tags: [Personal]
+      summary: 个人设置集合
+      x-pdw-id: A-12
+      x-pdw-scope: personal
+      x-pdw-milestone: M0
+      responses:
+        '200':
+          description: 设置集合
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SettingsResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    put:
+      operationId: a13_replace_settings
+      tags: [Personal]
+      summary: 全量替换个人设置
+      x-pdw-id: A-13
+      x-pdw-scope: personal
+      x-pdw-milestone: M0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SettingsReplace'}
+      responses:
+        '200':
+          description: 替换后的设置集合
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SettingsResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /me/rules:
+    get:
+      operationId: a14_get_rules
+      tags: [Personal]
+      summary: Personal Rules 投影视图
+      x-pdw-id: A-14
+      x-pdw-scope: personal
+      x-pdw-milestone: M1
+      responses:
+        '200':
+          description: Rules 列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SettingsResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    put:
+      operationId: a15_replace_rules
+      tags: [Personal]
+      summary: 全量替换 rule 类型设置
+      x-pdw-id: A-15
+      x-pdw-scope: personal
+      x-pdw-milestone: M1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SettingsReplace'}
+      responses:
+        '200':
+          description: 替换后的 Rules
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SettingsResponse'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /workspaces:
+    get:
+      operationId: a20_list_workspaces
+      tags: [Workspace]
+      summary: Workspace 定义列表（禁止携带 Workspace 头）
+      x-pdw-id: A-20
+      x-pdw-scope: personal
+      x-pdw-milestone: M1
+      parameters:
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/WorkspaceStatus'}}
+        - {name: q, in: query, schema: {type: string, maxLength: 128}}
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+        - {name: order_by, in: query, schema: {type: string, enum: [created_at, name], default: created_at}}
+        - {$ref: '#/components/parameters/Order'}
+      responses:
+        '200':
+          description: Workspace 列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    post:
+      operationId: a21_create_workspace
+      tags: [Workspace]
+      summary: 创建 Workspace
+      x-pdw-id: A-21
+      x-pdw-scope: personal
+      x-pdw-milestone: M1
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkspaceCreate'}
+      responses:
+        '201':
+          description: 创建成功
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceResponse'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /workspaces/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      operationId: a22_get_workspace
+      tags: [Workspace]
+      summary: Workspace 详情
+      x-pdw-id: A-22
+      x-pdw-scope: personal
+      x-pdw-milestone: M1
+      responses:
+        '200':
+          description: 详情
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: a23_update_workspace
+      tags: [Workspace]
+      summary: 局部更新 Workspace（不接受 code / status）
+      x-pdw-id: A-23
+      x-pdw-scope: personal
+      x-pdw-milestone: M1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkspaceUpdate'}
+      responses:
+        '200':
+          description: 更新后的详情
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /workspaces/{id}/archive:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      operationId: a24_archive_workspace
+      tags: [Workspace]
+      summary: 软归档 Workspace
+      x-pdw-id: A-24
+      x-pdw-scope: personal
+      x-pdw-milestone: M1
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKeyRequired'}
+      responses:
+        '200':
+          description: 归档后的详情
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkspaceResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+
+  /projects:
+    get:
+      operationId: a30_list_projects
+      tags: [Project]
+      summary: Project 列表
+      x-pdw-id: A-30
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceId'}
+        - {name: status, in: query, schema: {type: string, enum: [active, paused, archived]}}
+        - {name: q, in: query, schema: {type: string, maxLength: 128}}
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: Project 列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+    post:
+      operationId: a31_create_project
+      tags: [Project]
+      summary: 创建 Project
+      x-pdw-id: A-31
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceId'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProjectCreate'}
+      responses:
+        '201':
+          description: 创建成功
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectResponse'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /projects/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      operationId: a32_get_project
+      tags: [Project]
+      summary: Project 详情
+      x-pdw-id: A-32
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      responses:
+        '200':
+          description: 详情
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: a33_update_project
+      tags: [Project]
+      summary: 局部更新 Project
+      x-pdw-id: A-33
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProjectUpdate'}
+      responses:
+        '200':
+          description: 更新后的详情
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProjectResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /projects/{id}/repositories:
+    parameters:
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      operationId: a34_list_project_repositories
+      tags: [Project]
+      summary: 指定 Project 下的 Repository
+      x-pdw-id: A-34
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      parameters:
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: Repository 列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RepositoryList'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /repositories:
+    get:
+      operationId: a35_list_repositories
+      tags: [Project]
+      summary: Repository 列表
+      x-pdw-id: A-35
+      x-pdw-scope: workspace
+      x-pdw-milestone: M2
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceId'}
+        - {name: project_id, in: query, schema: {type: string, format: uuid}}
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: Repository 列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RepositoryList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+    post:
+      operationId: a36_create_repository
+      tags: [Project]
+      summary: 创建 Repository（复合外键校验）
+      x-pdw-id: A-36
+      x-pdw-scope: workspace
+      x-pdw-milestone: M2
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceId'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RepositoryCreate'}
+      responses:
+        '201':
+          description: 创建成功
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RepositoryResponse'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /repositories/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      operationId: a37_get_repository
+      tags: [Project]
+      summary: Repository 详情
+      x-pdw-id: A-37
+      x-pdw-scope: workspace
+      x-pdw-milestone: M2
+      responses:
+        '200':
+          description: 详情（不返回宿主机绝对路径）
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RepositoryResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: a38_update_repository
+      tags: [Project]
+      summary: 局部更新 Repository
+      x-pdw-id: A-38
+      x-pdw-scope: workspace
+      x-pdw-milestone: M2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RepositoryUpdate'}
+      responses:
+        '200':
+          description: 更新后的详情
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RepositoryResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /tasks:
+    get:
+      operationId: a40_list_tasks
+      tags: [Task]
+      summary: Task 列表
+      x-pdw-id: A-40
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceId'}
+        - {name: status, in: query, schema: {type: string}}
+        - {name: project_id, in: query, schema: {type: string, format: uuid}}
+        - {name: parent_task_id, in: query, schema: {type: string, format: uuid}}
+        - {name: q, in: query, schema: {type: string, maxLength: 128}}
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+        - {name: order_by, in: query, schema: {type: string, enum: [created_at, updated_at, priority, due_at], default: created_at}}
+        - {$ref: '#/components/parameters/Order'}
+      responses:
+        '200':
+          description: Task 列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaskList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+    post:
+      operationId: a41_create_task
+      tags: [Task]
+      summary: 创建 Task
+      x-pdw-id: A-41
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceId'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaskCreate'}
+      responses:
+        '201':
+          description: 创建成功
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaskResponse'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /tasks/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      operationId: a42_get_task
+      tags: [Task]
+      summary: Task 详情
+      x-pdw-id: A-42
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      responses:
+        '200':
+          description: 详情
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaskResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      operationId: a43_update_task
+      tags: [Task]
+      summary: 局部更新 Task（禁止直接改 status）
+      x-pdw-id: A-43
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaskUpdate'}
+      responses:
+        '200':
+          description: 更新后的详情
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaskResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /tasks/{id}/actions/transition:
+    parameters:
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      operationId: a44_transition_task
+      tags: [Task]
+      summary: 状态机迁移
+      x-pdw-id: A-44
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaskTransition'}
+      responses:
+        '200':
+          description: 迁移后的详情
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaskResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /tasks/{id}/dependencies:
+    parameters:
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      operationId: a45_list_task_dependencies
+      tags: [Task]
+      summary: 任务依赖列表
+      x-pdw-id: A-45
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      parameters:
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: 依赖列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaskDependencyList'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    post:
+      operationId: a46_create_task_dependency
+      tags: [Task]
+      summary: 新增依赖（环检测）
+      x-pdw-id: A-46
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaskDependencyCreate'}
+      responses:
+        '201':
+          description: 创建成功
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaskDependencyBrief'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+
+  /tasks/{id}/dependencies/{dependency_id}:
+    parameters:
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/Id'}
+      - {name: dependency_id, in: path, required: true, schema: {type: string, format: uuid}}
+    delete:
+      operationId: a47_delete_task_dependency
+      tags: [Task]
+      summary: 删除依赖（幂等）
+      x-pdw-id: A-47
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      responses:
+        '204': {description: 已删除或本就不存在}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /tasks/{id}/runs:
+    parameters:
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      operationId: a50_create_task_run
+      tags: [TaskRun]
+      summary: 触发执行（异步 202）
+      x-pdw-id: A-50
+      x-pdw-scope: workspace
+      x-pdw-milestone: M2
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKeyRequired'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TaskRunCreate'}
+      responses:
+        '202':
+          description: 已受理，可能挂起等待审批
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AcceptedResponse'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+
+  /task-runs:
+    get:
+      operationId: a51_list_task_runs
+      tags: [TaskRun]
+      summary: 执行记录列表
+      x-pdw-id: A-51
+      x-pdw-scope: workspace
+      x-pdw-milestone: M2
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceId'}
+        - {name: task_id, in: query, schema: {type: string, format: uuid}}
+        - {name: status, in: query, schema: {$ref: '#/components/schemas/TaskRunStatus'}}
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+        - {name: order_by, in: query, schema: {type: string, enum: [created_at, run_number], default: created_at}}
+      responses:
+        '200':
+          description: 执行记录列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaskRunList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+
+  /task-runs/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      operationId: a52_get_task_run
+      tags: [TaskRun]
+      summary: 执行详情
+      x-pdw-id: A-52
+      x-pdw-scope: workspace
+      x-pdw-milestone: M2
+      responses:
+        '200':
+          description: 详情（大内容按 file_id 引用）
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaskRunResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /task-runs/{id}/events:
+    parameters:
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      operationId: a53_list_task_run_events
+      tags: [TaskRun]
+      summary: 执行事件流水（追加写，脱敏）
+      x-pdw-id: A-53
+      x-pdw-scope: workspace
+      x-pdw-milestone: M2
+      parameters:
+        - {name: event_type, in: query, schema: {type: string}}
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: 事件流水
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaskRunEventList'}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /task-runs/{id}/cancel:
+    parameters:
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      operationId: a54_cancel_task_run
+      tags: [TaskRun]
+      summary: 取消执行（终态返回 409）
+      x-pdw-id: A-54
+      x-pdw-scope: workspace
+      x-pdw-milestone: M2
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      responses:
+        '200':
+          description: 取消后的详情
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TaskRunResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+
+  /events/stream:
+    get:
+      operationId: a60_subscribe_events
+      tags: [Events]
+      summary: SSE 实时推送（频道按 Workspace 隔离）
+      x-pdw-id: A-60
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceId'}
+        - {name: channels, in: query, required: true, schema: {type: string, example: 'task_runs,approvals,bridge'}}
+        - {name: Last-Event-ID, in: header, required: false, schema: {type: string}}
+      responses:
+        '200':
+          description: 事件流
+          content:
+            text/event-stream:
+              schema: {type: string}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+
+  /events:
+    get:
+      operationId: a61_poll_events
+      tags: [Events]
+      summary: 事件轮询兜底
+      x-pdw-id: A-61
+      x-pdw-scope: workspace
+      x-pdw-milestone: M1
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceId'}
+        - {name: since, in: query, required: true, schema: {type: string, format: date-time}}
+        - {name: event_type, in: query, schema: {type: string}}
+        - {$ref: '#/components/parameters/Limit'}
+      responses:
+        '200':
+          description: 按 occurred_at 升序的事件列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EventList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+
+  /files:
+    post:
+      operationId: a70_upload_file
+      tags: [Files]
+      summary: 上传文件（multipart）
+      x-pdw-id: A-70
+      x-pdw-scope: mixed
+      x-pdw-milestone: M1
+      parameters:
+        - {$ref: '#/components/parameters/WorkspaceId'}
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/FileUpload'}
+      responses:
+        '201':
+          description: 上传成功（可能命中去重）
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FileResponse'}
+        '413': {$ref: '#/components/responses/Unprocessable'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+
+  /files/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      operationId: a71_get_file
+      tags: [Files]
+      summary: 文件元数据（不返回 storage_key）
+      x-pdw-id: A-71
+      x-pdw-scope: mixed
+      x-pdw-milestone: M1
+      responses:
+        '200':
+          description: 元数据
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FileResponse'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    delete:
+      operationId: a73_delete_file
+      tags: [Files]
+      summary: 软删除（被引用时 409）
+      x-pdw-id: A-73
+      x-pdw-scope: mixed
+      x-pdw-milestone: M1
+      responses:
+        '204': {description: 已进入删除流程}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+
+  /files/{id}/content:
+    parameters:
+      - {$ref: '#/components/parameters/WorkspaceId'}
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      operationId: a72_get_file_content
+      tags: [Files]
+      summary: 短期签名 URL 或重定向
+      x-pdw-id: A-72
+      x-pdw-scope: mixed
+      x-pdw-milestone: M1
+      responses:
+        '200':
+          description: 短期 URL
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FileContentUrl'}
+        '302': {description: 重定向到签名 URL}
+        '404': {$ref: '#/components/responses/NotFound'}
+
+  /me/weekly-summaries:
+    get:
+      operationId: a80_list_weekly_summaries
+      tags: [Aggregate]
+      summary: Personal 周报（白名单聚合，逐行带 workspace_id）
+      x-pdw-id: A-80
+      x-pdw-scope: aggregate
+      x-pdw-milestone: M1
+      parameters:
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: 周报列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WeeklySummaryList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+
+  /me/activity:
+    get:
+      operationId: a81_list_activity
+      tags: [Aggregate]
+      summary: Personal 活动流（白名单聚合）
+      x-pdw-id: A-81
+      x-pdw-scope: aggregate
+      x-pdw-milestone: M1
+      parameters:
+        - {name: since, in: query, schema: {type: string, format: date-time}}
+        - {name: until, in: query, schema: {type: string, format: date-time}}
+        - {name: activity_type, in: query, schema: {type: string}}
+        - {$ref: '#/components/parameters/Limit'}
+        - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: 活动列表
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ActivityList'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 'user JWT / bridge 会话 Token / system service token，三者权限不同，不得互换'
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: string, format: uuid}
+    WorkspaceId:
+      name: X-Workspace-Id
+      in: header
+      required: true
+      description: 'workspace / mixed 路由必填；服务端校验归属与未归档'
+      schema: {type: string, format: uuid}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema: {type: string, minLength: 1, maxLength: 64}
+    IdempotencyKeyRequired:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: {type: string, minLength: 1, maxLength: 64}
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: {type: integer, minimum: 1, maximum: 200, default: 50}
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: {type: string}
+    Order:
+      name: order
+      in: query
+      required: false
+      schema: {type: string, enum: [asc, desc], default: desc}
+
+  headers:
+    Location:
+      description: 新建资源相对路径
+      schema: {type: string}
+    XRequestId:
+      description: 与请求 X-Request-Id 一致
+      schema: {type: string}
+
+  responses:
+    BadRequest:
+      description: 缺少必填头 / 参数非法 / 游标损坏
+      headers:
+        X-Request-Id: {$ref: '#/components/headers/XRequestId'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    Unauthorized:
+      description: Token 缺失或失效
+      headers:
+        X-Request-Id: {$ref: '#/components/headers/XRequestId'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    Forbidden:
+      description: 跨 Workspace / 归档 Workspace 写入 / 权限不足
+      headers:
+        X-Request-Id: {$ref: '#/components/headers/XRequestId'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    NotFound:
+      description: 资源不存在或不属于当前 Scope（刻意不区分）
+      headers:
+        X-Request-Id: {$ref: '#/components/headers/XRequestId'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    Conflict:
+      description: 状态机非法 / 复合外键冲突 / 幂等键冲突 / 唯一约束冲突
+      headers:
+        X-Request-Id: {$ref: '#/components/headers/XRequestId'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    Unprocessable:
+      description: DTO 校验失败 / 只读字段出现在请求体 / 枚举越界
+      headers:
+        X-Request-Id: {$ref: '#/components/headers/XRequestId'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    TooManyRequests:
+      description: 限流或 SSE 连接数超限
+      headers:
+        X-Request-Id: {$ref: '#/components/headers/XRequestId'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    NotReady:
+      description: 依赖未就绪
+      headers:
+        X-Request-Id: {$ref: '#/components/headers/XRequestId'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    InternalError:
+      description: 内部错误（脱敏）
+      headers:
+        X-Request-Id: {$ref: '#/components/headers/XRequestId'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+
+  schemas:
+
+    ErrorCode:
+      type: string
+      enum:
+        - UNAUTHENTICATED
+        - TOKEN_TYPE_MISMATCH
+        - WORKSPACE_HEADER_REQUIRED
+        - WORKSPACE_HEADER_FORBIDDEN
+        - WORKSPACE_FORBIDDEN
+        - WORKSPACE_ARCHIVED
+        - PERMISSION_DENIED
+        - NOT_FOUND
+        - READONLY_FIELD_PRESENT
+        - VALIDATION_FAILED
+        - INVALID_CURSOR
+        - UNSUPPORTED_ORDER_FIELD
+        - INVALID_TRANSITION
+        - COMPOSITE_FK_VIOLATION
+        - DUPLICATE_RESOURCE
+        - DEPENDENCY_CYCLE
+        - IDEMPOTENCY_KEY_CONFLICT
+        - RATE_LIMITED
+        - SSE_CONNECTION_LIMIT
+        - UPSTREAM_UNAVAILABLE
+        - BRIDGE_OFFLINE
+        - NOT_READY
+        - INTERNAL_ERROR
+        - APPROVAL_REQUIRED
+    ErrorDetail:
+      type: object
+      required: [field, reason]
+      properties:
+        field: {type: string}
+        reason: {type: string}
+        value: {}
+    ErrorResponse:
+      type: object
+      required: [code, message, request_id]
+      properties:
+        code: {$ref: '#/components/schemas/ErrorCode'}
+        message: {type: string, description: 面向用户的中文提示，不含堆栈与 SQL}
+        request_id: {type: string}
+        details:
+          type: [array, 'null']
+          items: {$ref: '#/components/schemas/ErrorDetail'}
+    AcceptedResponse:
+      type: object
+      required: [accepted, resource_type, resource_id, status, location, request_id]
+      properties:
+        accepted: {type: boolean, enum: [true]}
+        resource_type: {type: string, enum: [task_run, agent_run, workflow_run, background_task]}
+        resource_id: {type: string, format: uuid}
+        status: {type: string}
+        location: {type: string}
+        request_id: {type: string}
+        approval_request_id: {type: [string, 'null'], format: uuid}
+
+    HealthLive:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [alive]}
+        uptime_seconds: {type: integer}
+    HealthCheck:
+      type: object
+      required: [component, status]
+      properties:
+        component: {type: string}
+        status: {type: string, enum: [healthy, degraded, unhealthy, unknown]}
+        latency_ms: {type: [integer, 'null']}
+        checked_at: {type: string, format: date-time}
+    HealthReady:
+      type: object
+      required: [status, checks]
+      properties:
+        status: {type: string, enum: [ready, not_ready]}
+        checks:
+          type: array
+          items: {$ref: '#/components/schemas/HealthCheck'}
+    ComponentHealthList:
+      type: object
+      required: [items, overall_status]
+      properties:
+        items:
+          type: array
+          items:
+            allOf:
+              - {$ref: '#/components/schemas/HealthCheck'}
+              - type: object
+                properties:
+                  component_name: {type: string}
+                  component_type: {type: string, enum: [database, redis, chromadb, file_storage, cursor_bridge, mcp_server, worker, api_server]}
+                  details: {type: object}
+                  error_message: {type: [string, 'null']}
+        overall_status: {type: string, enum: [healthy, degraded, unhealthy, unknown]}
+    ConfigGroup:
+      type: string
+      enum: [general, security, storage, backup, ai_engine, notification]
+    SystemConfig:
+      type: object
+      required: [id, config_key, config_group, name, value, value_type, encrypted, editable, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        config_key: {type: string}
+        config_group: {$ref: '#/components/schemas/ConfigGroup'}
+        name: {type: string}
+        value: {type: string, description: 'encrypted=true 时恒为 ********'}
+        value_type: {type: string, enum: [string, integer, boolean, json, float]}
+        description: {type: [string, 'null']}
+        encrypted: {type: boolean}
+        editable: {type: boolean}
+        updated_at: {type: string, format: date-time}
+    SystemConfigList:
+      type: object
+      required: [items, next_cursor, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/SystemConfig'}
+        next_cursor: {type: [string, 'null']}
+        has_more: {type: boolean}
+    OutboxStatus:
+      type: object
+      required: [pending_count, publishing_count, failed_count]
+      properties:
+        pending_count: {type: integer}
+        publishing_count: {type: integer}
+        failed_count: {type: integer}
+        oldest_pending_at: {type: [string, 'null'], format: date-time}
+        last_published_at: {type: [string, 'null'], format: date-time}
+        recent_failures:
+          type: array
+          items:
+            type: object
+            properties:
+              event_id: {type: string, format: uuid}
+              event_type: {type: string}
+              retry_count: {type: integer}
+              last_error: {type: string}
+
+    ProfileResponse:
+      type: object
+      required: [id, user_id, display_name, technical_profile, preferences, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        user_id: {type: string, format: uuid}
+        display_name: {type: string, maxLength: 128}
+        avatar_url: {type: [string, 'null']}
+        bio: {type: [string, 'null']}
+        technical_profile: {type: object}
+        preferences: {type: object}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    ProfileUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        display_name: {type: string, maxLength: 128}
+        avatar_url: {type: [string, 'null']}
+        bio: {type: [string, 'null']}
+        technical_profile: {type: object}
+        preferences: {type: object}
+    SettingItem:
+      type: object
+      required: [setting_key, setting_type, name, content, priority, enabled]
+      properties:
+        id: {type: string, format: uuid, readOnly: true}
+        setting_key: {type: string, maxLength: 100}
+        setting_type: {type: string, enum: [rule, skill_config, preference, shortcut]}
+        name: {type: string, maxLength: 128}
+        content: {type: string}
+        priority: {type: integer}
+        enabled: {type: boolean}
+        metadata: {type: object}
+        created_at: {type: string, format: date-time, readOnly: true}
+        updated_at: {type: string, format: date-time, readOnly: true}
+    SettingsReplace:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [setting_key, setting_type, name, content, priority, enabled]
+            additionalProperties: false
+            properties:
+              setting_key: {type: string, maxLength: 100}
+              setting_type: {type: string, enum: [rule, skill_config, preference, shortcut]}
+              name: {type: string, maxLength: 128}
+              content: {type: string}
+              priority: {type: integer}
+              enabled: {type: boolean}
+              metadata: {type: object}
+    SettingsResponse:
+      type: object
+      required: [items, version]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/SettingItem'}
+        version: {type: integer}
+
+    WorkspaceStatus:
+      type: string
+      enum: [active, paused, archived]
+    WorkspaceType:
+      type: string
+      enum: [company, personal, learning, open_source, client, research]
+    WorkspaceCreate:
+      type: object
+      required: [name, code, workspace_type]
+      additionalProperties: false
+      properties:
+        name: {type: string, maxLength: 128}
+        code: {type: string, maxLength: 64}
+        description: {type: [string, 'null']}
+        workspace_type: {$ref: '#/components/schemas/WorkspaceType'}
+    WorkspaceUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name: {type: string, maxLength: 128}
+        description: {type: [string, 'null']}
+        workspace_type: {$ref: '#/components/schemas/WorkspaceType'}
+    WorkspaceBrief:
+      type: object
+      required: [id, name, code, workspace_type, status, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        code: {type: string}
+        workspace_type: {$ref: '#/components/schemas/WorkspaceType'}
+        status: {$ref: '#/components/schemas/WorkspaceStatus'}
+        archived_at: {type: [string, 'null'], format: date-time}
+        created_at: {type: string, format: date-time}
+    WorkspaceResponse:
+      allOf:
+        - {$ref: '#/components/schemas/WorkspaceBrief'}
+        - type: object
+          required: [owner_user_id, updated_at]
+          properties:
+            owner_user_id: {type: string, format: uuid, readOnly: true}
+            description: {type: [string, 'null']}
+            updated_at: {type: string, format: date-time, readOnly: true}
+    WorkspaceList:
+      type: object
+      required: [items, next_cursor, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/WorkspaceBrief'}
+        next_cursor: {type: [string, 'null']}
+        has_more: {type: boolean}
+    ProjectStatus:
+      type: string
+      enum: [active, paused, archived]
+    ProjectCreate:
+      type: object
+      required: [name, code]
+      additionalProperties: false
+      properties:
+        name: {type: string, maxLength: 128}
+        code: {type: string, maxLength: 64}
+        description: {type: [string, 'null']}
+    ProjectUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name: {type: string, maxLength: 128}
+        description: {type: [string, 'null']}
+        status: {$ref: '#/components/schemas/ProjectStatus'}
+    ProjectBrief:
+      type: object
+      required: [id, workspace_id, name, code, status, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        workspace_id: {type: string, format: uuid, readOnly: true}
+        name: {type: string}
+        code: {type: string}
+        status: {$ref: '#/components/schemas/ProjectStatus'}
+        created_at: {type: string, format: date-time}
+    ProjectResponse:
+      allOf:
+        - {$ref: '#/components/schemas/ProjectBrief'}
+        - type: object
+          properties:
+            description: {type: [string, 'null']}
+            repository_count: {type: integer}
+            updated_at: {type: string, format: date-time, readOnly: true}
+    ProjectList:
+      type: object
+      required: [items, next_cursor, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ProjectBrief'}
+        next_cursor: {type: [string, 'null']}
+        has_more: {type: boolean}
+    RepositoryCreate:
+      type: object
+      required: [project_id, name, remote_url]
+      additionalProperties: false
+      properties:
+        project_id: {type: string, format: uuid}
+        name: {type: string, maxLength: 128}
+        remote_url: {type: string}
+        default_branch: {type: string, default: main}
+    RepositoryUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name: {type: string, maxLength: 128}
+        default_branch: {type: string}
+        status: {type: string, enum: [active, archived]}
+    RepositoryBrief:
+      type: object
+      required: [id, workspace_id, project_id, name, status, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        workspace_id: {type: string, format: uuid, readOnly: true}
+        project_id: {type: string, format: uuid}
+        name: {type: string}
+        status: {type: string, enum: [active, archived]}
+        created_at: {type: string, format: date-time}
+    RepositoryResponse:
+      allOf:
+        - {$ref: '#/components/schemas/RepositoryBrief'}
+        - type: object
+          properties:
+            remote_url: {type: string}
+            default_branch: {type: string}
+            checkout_summary: {type: object}
+            updated_at: {type: string, format: date-time, readOnly: true}
+    RepositoryList:
+      type: object
+      required: [items, next_cursor, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/RepositoryBrief'}
+        next_cursor: {type: [string, 'null']}
+        has_more: {type: boolean}
+
+    TaskStatus:
+      type: string
+      enum: [pending, ready, in_progress, blocked, waiting_review, completed, cancelled]
+    TaskPriority:
+      type: string
+      enum: [low, medium, high, urgent]
+    AssigneeType:
+      type: string
+      enum: [human, agent, system]
+    TaskCreate:
+      type: object
+      required: [title]
+      additionalProperties: false
+      properties:
+        title: {type: string, maxLength: 256}
+        description: {type: [string, 'null']}
+        task_type: {type: string, maxLength: 32, default: feature}
+        priority: {$ref: '#/components/schemas/TaskPriority'}
+        project_id: {type: [string, 'null'], format: uuid}
+        parent_task_id: {type: [string, 'null'], format: uuid}
+        assignee_type: {$ref: '#/components/schemas/AssigneeType'}
+        due_at: {type: [string, 'null'], format: date-time}
+        estimated_minutes: {type: [integer, 'null'], minimum: 0}
+        acceptance_criteria: {type: array, items: {type: object}}
+        metadata: {type: object}
+    TaskUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title: {type: string, maxLength: 256}
+        description: {type: [string, 'null']}
+        task_type: {type: string, maxLength: 32}
+        priority: {$ref: '#/components/schemas/TaskPriority'}
+        project_id: {type: [string, 'null'], format: uuid}
+        parent_task_id: {type: [string, 'null'], format: uuid}
+        assignee_type: {$ref: '#/components/schemas/AssigneeType'}
+        due_at: {type: [string, 'null'], format: date-time}
+        estimated_minutes: {type: [integer, 'null'], minimum: 0}
+        acceptance_criteria: {type: array, items: {type: object}}
+        metadata: {type: object}
+    TaskTransition:
+      type: object
+      required: [to]
+      additionalProperties: false
+      properties:
+        to: {$ref: '#/components/schemas/TaskStatus'}
+        reason: {type: string, maxLength: 512}
+    TaskBrief:
+      type: object
+      required: [id, title, task_type, status, priority, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        task_type: {type: string}
+        status: {$ref: '#/components/schemas/TaskStatus'}
+        priority: {$ref: '#/components/schemas/TaskPriority'}
+        project_id: {type: [string, 'null'], format: uuid}
+        assignee_type: {$ref: '#/components/schemas/AssigneeType'}
+        due_at: {type: [string, 'null'], format: date-time}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    TaskResponse:
+      allOf:
+        - {$ref: '#/components/schemas/TaskBrief'}
+        - type: object
+          required: [workspace_id]
+          properties:
+            workspace_id: {type: string, format: uuid, readOnly: true}
+            description: {type: [string, 'null']}
+            parent_task_id: {type: [string, 'null'], format: uuid}
+            started_at: {type: [string, 'null'], format: date-time}
+            completed_at: {type: [string, 'null'], format: date-time}
+            actual_minutes: {type: [integer, 'null']}
+            acceptance_criteria: {type: array, items: {type: object}}
+            metadata: {type: object}
+            dependency_count: {type: integer}
+    TaskList:
+      type: object
+      required: [items, next_cursor, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/TaskBrief'}
+        next_cursor: {type: [string, 'null']}
+        has_more: {type: boolean}
+    TaskDependencyCreate:
+      type: object
+      required: [depends_on_task_id, dependency_type]
+      additionalProperties: false
+      properties:
+        depends_on_task_id: {type: string, format: uuid}
+        dependency_type: {type: string, enum: [blocks, relates_to, duplicates]}
+    TaskDependencyBrief:
+      type: object
+      required: [id, depends_on_task_id, dependency_type, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        depends_on_task_id: {type: string, format: uuid}
+        dependency_type: {type: string, enum: [blocks, relates_to, duplicates]}
+        created_at: {type: string, format: date-time}
+    TaskDependencyList:
+      type: object
+      required: [items, next_cursor, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/TaskDependencyBrief'}
+        next_cursor: {type: [string, 'null']}
+        has_more: {type: boolean}
+
+    TaskRunStatus:
+      type: string
+      enum: [pending, queued, running, waiting_approval, succeeded, failed, cancelled, timed_out]
+    TriggerType:
+      type: string
+      enum: [manual, agent, workflow, retry, system]
+    ExecutionMode:
+      type: string
+      enum: [assisted, autonomous]
+    TaskRunCreate:
+      type: object
+      required: [trigger_type, execution_mode]
+      additionalProperties: false
+      properties:
+        trigger_type: {$ref: '#/components/schemas/TriggerType'}
+        execution_mode: {$ref: '#/components/schemas/ExecutionMode'}
+        input: {type: object}
+    TaskRunBrief:
+      type: object
+      required: [id, task_id, run_number, status, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        task_id: {type: string, format: uuid}
+        run_number: {type: integer, readOnly: true}
+        status: {$ref: '#/components/schemas/TaskRunStatus'}
+        trigger_type: {$ref: '#/components/schemas/TriggerType'}
+        execution_mode: {$ref: '#/components/schemas/ExecutionMode'}
+        started_at: {type: [string, 'null'], format: date-time}
+        finished_at: {type: [string, 'null'], format: date-time}
+        created_at: {type: string, format: date-time}
+    TaskRunResponse:
+      allOf:
+        - {$ref: '#/components/schemas/TaskRunBrief'}
+        - type: object
+          required: [workspace_id, input_snapshot]
+          properties:
+            workspace_id: {type: string, format: uuid, readOnly: true}
+            input_snapshot: {type: object}
+            result: {type: [object, 'null']}
+            error_message: {type: [string, 'null']}
+    TaskRunList:
+      type: object
+      required: [items, next_cursor, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/TaskRunBrief'}
+        next_cursor: {type: [string, 'null']}
+        has_more: {type: boolean}
+    TaskRunEventBrief:
+      type: object
+      required: [id, task_run_id, event_type, payload, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        task_run_id: {type: string, format: uuid}
+        event_type: {type: string, enum: [task_run_created, task_run_started, agent_started, agent_completed, approval_requested, approval_granted, approval_rejected, code_changed, test_completed, task_run_failed, task_run_succeeded]}
+        payload: {type: object, description: 输出前脱敏，大内容按 file_id 引用}
+        created_at: {type: string, format: date-time}
+    TaskRunEventList:
+      type: object
+      required: [items, next_cursor, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/TaskRunEventBrief'}
+        next_cursor: {type: [string, 'null']}
+        has_more: {type: boolean}
+
+    EventBrief:
+      type: object
+      required: [id, event_type, event_version, aggregate_type, aggregate_id, payload, metadata, occurred_at]
+      properties:
+        id: {type: string, format: uuid}
+        event_type: {type: string, description: 点分小写，如 task.created}
+        event_version: {type: string}
+        workspace_id: {type: [string, 'null'], format: uuid}
+        aggregate_type: {type: string}
+        aggregate_id: {type: string, format: uuid}
+        payload: {type: object}
+        metadata: {type: object}
+        occurred_at: {type: string, format: date-time}
+    EventList:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/EventBrief'}
+        next_cursor: {type: [string, 'null']}
+
+    FileStatus:
+      type: string
+      enum: [active, uploading, deleting, deleted, orphaned]
+    FileUpload:
+      type: object
+      required: [file]
+      properties:
+        file: {type: string, format: binary}
+        personal: {type: boolean, default: false}
+        metadata: {type: string, description: JSON 字符串}
+    FileResponse:
+      type: object
+      required: [id, owner_user_id, original_name, storage_type, file_size, content_hash, status, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        owner_user_id: {type: string, format: uuid, readOnly: true}
+        workspace_id: {type: [string, 'null'], format: uuid, readOnly: true}
+        original_name: {type: string}
+        storage_type: {type: string, enum: [local, s3, other]}
+        mime_type: {type: [string, 'null']}
+        file_size: {type: integer, format: int64}
+        content_hash: {type: string}
+        status: {$ref: '#/components/schemas/FileStatus'}
+        deduplicated: {type: boolean}
+        created_at: {type: string, format: date-time}
+        deleted_at: {type: [string, 'null'], format: date-time}
+    FileContentUrl:
+      type: object
+      required: [url, expires_at]
+      properties:
+        url: {type: string}
+        expires_at: {type: string, format: date-time}
+
+    WeeklySummaryBrief:
+      type: object
+      required: [id, workspace_id, summary_type, period_start, period_end, title, status, occurred_at]
+      properties:
+        id: {type: string, format: uuid}
+        workspace_id: {type: [string, 'null'], format: uuid, description: 'NULL 表示 Personal 级汇总；白名单要求逐行保留'}
+        summary_type: {type: string, enum: [weekly, monthly, sprint, project_review]}
+        period_start: {type: string, format: date}
+        period_end: {type: string, format: date}
+        title: {type: string}
+        content_preview: {type: string, maxLength: 512}
+        stats: {type: object}
+        activity_count: {type: integer}
+        ai_generated: {type: boolean}
+        ai_assisted: {type: boolean}
+        status: {type: string, enum: [draft, published, archived]}
+        generated_at: {type: string, format: date-time}
+        published_at: {type: [string, 'null'], format: date-time}
+        occurred_at: {type: string, format: date-time}
+    WeeklySummaryList:
+      type: object
+      required: [items, next_cursor, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/WeeklySummaryBrief'}
+        next_cursor: {type: [string, 'null']}
+        has_more: {type: boolean}
+    ActivityBrief:
+      type: object
+      required: [id, workspace_id, activity_type, activity_source, title, occurred_at]
+      properties:
+        id: {type: string, format: uuid}
+        workspace_id: {type: string, format: uuid, description: 白名单要求逐行保留归属}
+        project_id: {type: [string, 'null'], format: uuid}
+        task_id: {type: [string, 'null'], format: uuid}
+        task_run_id: {type: [string, 'null'], format: uuid}
+        agent_run_id: {type: [string, 'null'], format: uuid}
+        activity_type: {type: string}
+        activity_source: {type: string}
+        title: {type: string}
+        description: {type: [string, 'null']}
+        details: {type: object}
+        occurred_at: {type: string, format: date-time}
+    ActivityList:
+      type: object
+      required: [items, next_cursor, has_more]
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ActivityBrief'}
+        next_cursor: {type: [string, 'null']}
+        has_more: {type: boolean}
